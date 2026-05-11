@@ -1,5 +1,6 @@
-#include "cl_util.h"
+#include <cl_util.h>
 
+#include <CL/cl.h>
 #include <stdio.h>
 
 #define E_ERROR(...) fprintf(stderr, __VA_ARGS__)
@@ -44,6 +45,8 @@ scl_device_platform_t scl_get_device() {
       continue;
     }
 
+    printf("Number of devices: %d\n", ndev);
+
     for(int j=0; j < ndev; ++j) {
       cl_device_id curdev = curdevs[j];
       cl_uint cur_max_compute_units;
@@ -57,13 +60,30 @@ scl_device_platform_t scl_get_device() {
         max_compute_units = cur_max_compute_units;
         dev_plat = (scl_device_platform_t){ .device = curdev, .platform = curplat };
       }
-
     }
   }
 
   if(max_compute_units <= 0 && err != CL_SUCCESS) {
     E_ERROR("Could not find any convenient platform having a suitable OpenCL device\n");
   }
+
+  char platform_name[128];
+  err = clGetPlatformInfo(dev_plat.platform, CL_PLATFORM_NAME,
+                          sizeof(platform_name),
+                          platform_name, NULL);
+  if (err != CL_SUCCESS) {
+    E_ERROR("Could not fetch platform name\n");
+  }
+
+  char device_name[128];
+  err = clGetDeviceInfo(dev_plat.device,
+                          CL_DEVICE_NAME, sizeof(device_name),
+                          device_name, NULL);
+  if (err != CL_SUCCESS) {
+    E_ERROR("Could not fetch device name\n");
+  }  
+
+  printf("Selected patform: %s; device: %s\n", platform_name, device_name);
 
   return dev_plat;
 }

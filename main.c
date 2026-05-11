@@ -2,8 +2,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// Include GLEW
-#include <GL/glew.h>
+// GLAD
+#include <glad/glad.h>
 
 // Include GLFW
 #include <GLFW/glfw3.h>
@@ -11,22 +11,21 @@ GLFWwindow* window;
 
 #include <time.h>
 
-// Include GLM
-//#include <glm/glm.hpp>
-//#include <glm/gtc/matrix_transform.hpp>
-//using namespace glm;
+#include <shader.h>
+#include <texture.h>
 
-#include "common/shader.h"
-#include "common/texture.h"
-
-#define WIDTH 1600
-#define HEIGHT 1600
+#define WIDTH 800
+#define HEIGHT 600
 
 
 static double now_ms() {
   struct timespec res;
   clock_gettime(CLOCK_REALTIME, &res);
   return 1000.0*res.tv_sec + (double)res.tv_nsec/1e6;
+}
+
+void framebuffer_size_callback(GLFWwindow *window, int width, int height) {
+  glViewport(0,0, width, height);
 }
 
 int main( void ) {
@@ -50,10 +49,9 @@ int main( void ) {
   }
   glfwMakeContextCurrent(window);
 
-  // Initialize GLEW
-  glewExperimental = 1; //true; // Needed for core profile
-  if (glewInit() != GLEW_OK) {
-    fprintf(stderr, "Failed to initialize GLEW\n");
+  // Initialize GLad
+  if (!gladLoadGLLoader((GLADloadproc) glfwGetProcAddress)) {
+    fprintf(stderr, "Failed to initialize GLAD\n");
     return -1;
   }
 
@@ -62,6 +60,8 @@ int main( void ) {
 
   // Turn off v-sync
   glfwSwapInterval(0);
+
+  glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
   GLuint VertexArrayID;
   glGenVertexArrays(1, &VertexArrayID);
@@ -112,6 +112,7 @@ int main( void ) {
   // Use our shader
   glLinkProgram(programID);
   glUseProgram(programID);
+  glUniform1f(glGetUniformLocation(programID, "scale"), 1.0f);
 
   if(generate_texture(WIDTH, HEIGHT) == GL_INVALID_VALUE) {
     exit(EXIT_FAILURE);
