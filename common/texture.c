@@ -186,11 +186,6 @@ void update_texture() {
   clReleaseEvent(dim_xy_event);
   clReleaseEvent(dim_x_event);
 
- /* GLint scaleLoc = glGetUniformLocation(program, "scale"); */
- /*  float t = (float)glfwGetTime(); // or however you track time */
- /*  float scale = 0.5f + (2.5f - 0.5f) * ((sin(t) + 1.0f) / 2.0f); */
-  /*  glUniform1f(scaleLoc, scale);    */
-
   glBindBuffer(GL_PIXEL_UNPACK_BUFFER, _pixel_gl);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, _wdth, _hght, 0, GL_BGRA, GL_UNSIGNED_BYTE, 0);
   glActiveTexture(GL_TEXTURE0);
