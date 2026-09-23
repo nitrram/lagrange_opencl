@@ -101,6 +101,8 @@ cl_program scl_build_program_inline(
   size_t log_size;
 
   cl_program program;
+
+  //  program = clCreateProgramWithIL(context, spv, spv_size, &err);
   program = clCreateProgramWithSource(context, 1, (const char **)&source, &source_len, err);
 
   if(*err < 0) {
@@ -119,6 +121,94 @@ cl_program scl_build_program_inline(
     fprintf(stderr, "%s\n", program_log);
     free(program_log);
   }
+
+  return program;
+}
+
+static unsigned char *read_file(const char *filename, size_t *size) {
+  FILE *f = fopen(filename, "rb");
+  unsigned char *data;
+  if (!f) {
+    perror(filename);
+    return NULL;
+  }
+
+  fseek(f, 0, SEEK_END);
+  long length = ftell(f);
+  rewind(f);
+
+  if (length < 0) {
+    fclose(f);
+    return NULL;
+  }
+  data = malloc((size_t)length);
+  if (!data) {
+    fclose(f);
+    return NULL;
+  }
+  if (fread(data, 1, (size_t)length, f) != (size_t)length) {
+    free(data);
+    fclose(f);
+    return NULL;
+  }
+  fclose(f);
+  *size = (size_t)length;
+  return data;
+}
+
+cl_program scl_build_program_il(
+                                cl_context context,
+                                cl_device_id device,
+                                const unsigned char *spv,
+                                size_t spv_size,
+                                cl_int *err
+                                ) {
+
+  char *program_log;
+  size_t log_size;
+
+  cl_program program;
+
+  program = clCreateProgramWithIL(context, spv, spv_size, err);
+
+  if(*err < 0) {
+    return program;
+  }
+
+  *err = clBuildProgram(program, 0, NULL, NULL, NULL, NULL);
+  if(*err < 0) {
+    /* Find size of log and print to std output */
+    clGetProgramBuildInfo(program, device, CL_PROGRAM_BUILD_LOG,
+                          0, NULL, &log_size);
+    program_log = (char*) malloc(log_size + 1);
+    program_log[log_size] = '\0';
+    clGetProgramBuildInfo(program, device, CL_PROGRAM_BUILD_LOG,
+                          log_size + 1, program_log, NULL);
+    fprintf(stderr, "%s\n", program_log);
+    free(program_log);
+  }
+
+  return program;
+}
+
+cl_program scl_build_program_ir(
+                                cl_context context,
+                                cl_device_id device,
+                                const char *filename,
+                                cl_int *err
+                                ) {
+
+  cl_program program;
+
+  size_t spv_size;
+  unsigned char *spv = read_file(filename, &spv_size);
+  if (spv == NULL) {
+    *err = CL_INVALID_VALUE;
+    return NULL;
+  }
+
+  program = scl_build_program_il(context, device, spv, spv_size, err);
+  free(spv);
 
   return program;
 }

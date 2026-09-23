@@ -1,7 +1,11 @@
 **/*.o
 lagrange
 **/*~
+*#*
 cl_prog.h
+cl_spv.h
 opencl_program_source
 gl_fragment_prog.h
 gl_vertex_prog.h
+*.bc
+*.spv

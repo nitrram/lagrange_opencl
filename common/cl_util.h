@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stddef.h>
+
 #include <CL/cl.h>
 
 typedef struct {
@@ -24,3 +26,22 @@ cl_program scl_build_program_inline(
                                     size_t source_len,
                                     cl_int *err
                                     );
+
+cl_program scl_build_program_ir(
+                                cl_context context,
+                                cl_device_id device,
+                                const char *filename,
+                                cl_int *err
+                                );
+
+/**
+ * Build a program from SPIR-V already held in memory,
+ * e.g. a module embedded by the build in common/cl_spv.h.
+ */
+cl_program scl_build_program_il(
+                                cl_context context,
+                                cl_device_id device,
+                                const unsigned char *spv,
+                                size_t spv_size,
+                                cl_int *err
+                                );

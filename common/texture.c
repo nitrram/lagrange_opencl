@@ -1,3 +1,4 @@
+#include <stdint.h>
 #include <stdio.h>
 #include <math.h>
 
@@ -26,7 +27,7 @@
 #include <cl_util.h>
 
 /*Generated from Makefile*/
-#include <cl_prog.h>
+#include <cl_spv.h>
 
 #define DATA_DENSITY 8
 
@@ -54,7 +55,7 @@ static float *generate_net(size_t wdth){
     output[i+1] = (float)y;            /* y */
     output[i+2] = (float)((rand() % 200)); // << ((rand() % 2) ? 1 : 0));  /* z */
 
-    printf("[%3ul %3d %4.1f] ", x%wdth, y, output[i+2]);
+    printf("[%3u %3d %4.1f] ", x%(uint32_t)wdth, y, output[i+2]);
   }
   printf("\n");
 
@@ -271,7 +272,9 @@ GLuint generate_texture(const uint32_t wdth, const uint32_t hght) {
 
   srand((unsigned)time(0));
 
-  _program = scl_build_program_inline(_context, _device, (const char *)opencl_program_source, opencl_program_source_len, &err);
+  _program = scl_build_program_il(_context, _device,
+                                  scl_spv_modules[0].data, scl_spv_modules[0].size, &err);
+  //  _program = scl_build_program_inline(_context, _device, (const char *)opencl_program_source, opencl_program_source_len, &err);
   if( err < 0 ) {
     fprintf(stderr, "Could not create OpenCL program [%d]\n", err);
     free_texture(program);
