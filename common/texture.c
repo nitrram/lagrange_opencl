@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <math.h>
 
 /*OpenCL*/
 
@@ -9,7 +10,7 @@
 #include <CL/cl_egl.h>
 
 /*OpenGL*/
-#include <GL/glew.h>
+#include <glad/glad.h>
 #include <GL/glx.h>
 #include <GL/gl.h>
 #include <GL/freeglut.h>
@@ -21,11 +22,11 @@
 
 #include <time.h>
 
-#include "texture.h"
-#include "cl_util.h"
+#include <texture.h>
+#include <cl_util.h>
 
 /*Generated from Makefile*/
-#include "cl_prog.h"
+#include <cl_prog.h>
 
 #define DATA_DENSITY 8
 
@@ -53,7 +54,7 @@ static float *generate_net(size_t wdth){
     output[i+1] = (float)y;            /* y */
     output[i+2] = (float)((rand() % 200)); // << ((rand() % 2) ? 1 : 0));  /* z */
 
-    printf("[%3d %3d %4.1f] ", x%wdth, y, output[i+2]);
+    printf("[%3ul %3d %4.1f] ", x%wdth, y, output[i+2]);
   }
   printf("\n");
 
@@ -186,8 +187,6 @@ void update_texture() {
   clReleaseEvent(dim_x_event);
 
   glBindBuffer(GL_PIXEL_UNPACK_BUFFER, _pixel_gl);
-
-  // last arg set to 0
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, _wdth, _hght, 0, GL_BGRA, GL_UNSIGNED_BYTE, 0);
   glActiveTexture(GL_TEXTURE0);
 }
@@ -213,6 +212,10 @@ void free_texture(enum e_release type) {
     if(_program) clReleaseProgram(_program);
     clReleaseContext(_context);
   case context:
+    (void)(0);
+  case dim_xy_event:
+    (void)(0);
+  case dim_x_event:
     (void)(0);
   }
   free(_net);
@@ -247,14 +250,13 @@ GLuint generate_texture(const uint32_t wdth, const uint32_t hght) {
     fprintf(stderr, "\033[0;35mNo current GLX display available \033[0;0m\n");
   }
 
-
   if( glXIsDirect(glXGetCurrentDisplay(), glXGetCurrentContext()) ) {
     fprintf(stderr, "\033[0;31mGLX context is direct rendering \033[0;0m\n");
   }
 
   cl_context_properties context_properties[] = {
-    CL_GL_CONTEXT_KHR, (cl_context_properties) glXGetCurrentContext(),
-    CL_GLX_DISPLAY_KHR, (cl_context_properties) glXGetCurrentDisplay(),
+    CL_GL_CONTEXT_KHR, (cl_context_properties) eglGetCurrentContext(),
+    CL_EGL_DISPLAY_KHR, (cl_context_properties) eglGetCurrentDisplay(),
     CL_CONTEXT_PLATFORM, (cl_context_properties) dev_plat.platform,
     0};
 
@@ -336,15 +338,12 @@ GLuint generate_texture(const uint32_t wdth, const uint32_t hght) {
     free_texture(queue);
     return GL_INVALID_VALUE;
   }
-  printf("[WxH]%dx%d\n", _wdth, _hght);
+  printf("[WxH]%lux%lu\n", _wdth, _hght);
 
   cl_event dim_xy_event = 0, dim_x_event = 0;
   size_t wrk_units[] = { _wdth, _hght };
   size_t wrk_unit_wdth = _wdth * DATA_DENSITY;
   size_t wrk_group_wdth = DATA_DENSITY;
-
-
-  printf("[WuxHu]%dx%d\n", wrk_units[0], wrk_units[1]);
 
   err = clEnqueueNDRangeKernel(_queue, _dim_x_kernel, 1, NULL, &wrk_unit_wdth, NULL, 0, NULL, &dim_x_event);
   if( err < 0 ) {
@@ -377,22 +376,26 @@ GLuint generate_texture(const uint32_t wdth, const uint32_t hght) {
   clReleaseEvent(dim_xy_event);
   clReleaseEvent(dim_x_event);
 
-  glBindBuffer(GL_PIXEL_UNPACK_BUFFER, _pixel_gl);
 
-  // last arg set to 0
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, wdth, hght, 0, GL_BGRA, GL_UNSIGNED_BYTE, 0);
-  glActiveTexture(GL_TEXTURE0);
-
+  // 1. generate and bind texture FIRST
   GLuint textureID;
   glGenTextures(1, &textureID);
-
-  // ... nice trilinear filtering.
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, textureID);
+  
+  // 2. set parameters on the bound texture
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+  
+  // 3. bind PBO and upload pixel data
+  glBindBuffer(GL_PIXEL_UNPACK_BUFFER, _pixel_gl);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, wdth, hght, 0, GL_BGRA, GL_UNSIGNED_BYTE, 0);
+  glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+  
+  // 4. generate mipmaps AFTER data is uploaded
   glGenerateMipmap(GL_TEXTURE_2D);
-
 
   // Return the ID of the texture we just created
   return textureID;

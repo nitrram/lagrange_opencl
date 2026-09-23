@@ -3,10 +3,8 @@
 #include <vector>
 using namespace std;
 
-#include <GL/glew.h>
-
-#include "shader.h"
-
+#include <glad/glad.h>
+#include <shader.h>
 
 // these are Makefile generated
 #include "gl_vertex_prog.h"

@@ -1,10 +1,12 @@
 #COMMON="common"
 
 CXX := g++
-CXXFLAGS += -Wall -fPIE
+INC_DIRS = common glad/include
+CXXFLAGS += -Wall -fPIE $(foreach d,$(INC_DIRS),-I$(d))
 
 CC := gcc
-CFLAGS += -pedantic -Iinclude -DCL_TARGET_OPENCL_VERSION=200
+INC_DIRS = common glad/include
+CFLAGS += -pedantic $(foreach d,$(INC_DIRS),-I$(d)) -DCL_TARGET_OPENCL_VERSION=300
 
 # generating header out of opencl code
 HEX := xxd
@@ -12,9 +14,9 @@ HEADER_PREFIX := /* This is an automaticaly generated header consisting of hexad
 VERTEX_SHDR_PREFIX := /* This is an automaticaly generated header consisting of hexadecimal ANSI C strings\n * based on $(notdir $(GL_VTX_SOURCE))\n */\n\n
 FRAGMENT_SHDR_PREFIX := /* This is an automaticaly generated header consisting of hexadecimal ANSI C strings\n * based on $(notdir $(GL_FGT_SOURCE))\n */\n\n
 
-LIBS := EGL GLEW GL GLU glfw OpenCL m
+LIBS := EGL GL GLU glfw OpenCL m
 
-DIRS := . common
+DIRS := . common glad/src
 
 OBJDIR := obj
 
